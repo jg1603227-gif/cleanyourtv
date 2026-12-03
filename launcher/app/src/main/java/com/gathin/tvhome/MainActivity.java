@@ -4176,7 +4176,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; i < labels.length; i++) {
             final int item = i;
             TextView button = new TextView(this);
-            button.setText(icons[i] + "\\n" + labels[i]);
+            button.setText(icons[i] + "\n" + labels[i]);
             button.setTextColor(Color.WHITE);
             button.setTextSize(12);
             button.setGravity(Gravity.CENTER);
