@@ -510,6 +510,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         root = findViewById(R.id.root);
         root.setBackgroundColor(cfg.backgroundColor);
+        installNeonSidebar();
         // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
@@ -4140,4 +4141,105 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 return getString(R.string.card_state_new);
         }
     }
+
+    /**
+     * Experimental Neon Arena navigation rail. It is deliberately layered over Home rather than
+     * replacing the existing app grid, so the original launcher navigation and app ordering remain intact.
+     */
+    private void installNeonSidebar() {
+        if (root == null) return;
+        LinearLayout content = null;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child instanceof LinearLayout) {
+                ViewGroup.LayoutParams raw = child.getLayoutParams();
+                LinearLayout candidate = (LinearLayout) child;
+                if (raw != null && raw.width == ViewGroup.LayoutParams.MATCH_PARENT
+                        && raw.height == ViewGroup.LayoutParams.MATCH_PARENT
+                        && candidate.getOrientation() == LinearLayout.VERTICAL) {
+                    content = candidate;
+                    break;
+                }
+            }
+        }
+        if (content == null) return;
+
+        int sideWidth = Math.round(164 * density);
+        int oldStart = content.getPaddingStart();
+        content.setPaddingRelative(Math.max(oldStart, Math.round(190 * density)),
+                content.getPaddingTop(), content.getPaddingEnd(), content.getPaddingBottom());
+
+        LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setGravity(Gravity.CENTER);
+        rail.setPadding(Math.round(10 * density), Math.round(14 * density),
+                Math.round(10 * density), Math.round(14 * density));
+        GradientDrawable railBg = new GradientDrawable();
+        railBg.setColor(Color.argb(190, 12, 7, 20));
+        railBg.setCornerRadius(24 * density);
+        railBg.setStroke(Math.max(1, Math.round(density)), Color.argb(100, 255, 70, 210));
+        rail.setBackground(railBg);
+        rail.setElevation(18 * density);
+
+        String[] labels = {"TOOLS", "APPS", "GAMES", "SETTINGS"};
+        String[] glyphs = {"⚒", "▦", "◈", "⚙"};
+        for (int i = 0; i < labels.length; i++) {
+            final int item = i;
+            TextView button = new TextView(this);
+            button.setText(glyphs[i] + "\n" + labels[i]);
+            button.setTextColor(Color.WHITE);
+            button.setTextSize(12);
+            button.setGravity(Gravity.CENTER);
+            button.setLetterSpacing(0.08f);
+            button.setFocusable(true);
+            button.setFocusableInTouchMode(false);
+            button.setClickable(true);
+            button.setPadding(4, 8, 4, 8);
+            button.setMinHeight(Math.round(72 * density));
+            button.setBackground(neonRailButton(false));
+            button.setOnFocusChangeListener((v, focused) -> v.setBackground(neonRailButton(focused)));
+            button.setOnClickListener(v -> {
+                switch (item) {
+                    case 0:
+                        showTopMenu();
+                        break;
+                    case 1:
+                        onLibraryRequested();
+                        break;
+                    case 2:
+                        if (adapter != null && adapter.appCount() > 0) focusTile(0);
+                        else if (grid != null) grid.requestFocus();
+                        break;
+                    case 3:
+                        startActivityForResult(new Intent(this, LauncherSettingsActivity.class),
+                                LAUNCHER_SETTINGS_REQUEST);
+                        break;
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            lp.bottomMargin = Math.round(5 * density);
+            rail.addView(button, lp);
+        }
+
+        FrameLayout.LayoutParams railLp = new FrameLayout.LayoutParams(sideWidth,
+                Math.round(430 * density), Gravity.START | Gravity.CENTER_VERTICAL);
+        railLp.leftMargin = Math.round(18 * density);
+        int insertAt = Math.max(0, root.getChildCount() - 1); // keep the glass focus highlight above the rail
+        root.addView(rail, insertAt, railLp);
+    }
+
+    private Drawable neonRailButton(boolean focused) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(18 * density);
+        if (focused) {
+            bg.setColor(Color.argb(225, 196, 32, 160));
+            bg.setStroke(Math.max(1, Math.round(2 * density)), Color.argb(245, 255, 160, 235));
+        } else {
+            bg.setColor(Color.argb(45, 255, 255, 255));
+            bg.setStroke(Math.max(1, Math.round(density)), Color.argb(55, 255, 255, 255));
+        }
+        return bg;
+    }
+
 }
