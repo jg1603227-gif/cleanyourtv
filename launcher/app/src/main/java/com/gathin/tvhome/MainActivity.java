@@ -4182,8 +4182,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             button.setGravity(Gravity.CENTER);
             button.setFocusable(true);
             button.setMinHeight(Math.round(72 * density));
-            button.setBackground(neonRailButton(false));
-            button.setOnFocusChangeListener((v, focused) -> v.setBackground(neonRailButton(focused)));
+            button.setBackgroundColor(Color.argb(45, 255, 255, 255));
+            button.setOnFocusChangeListener((v, focused) -> v.setBackgroundColor(
+                    focused ? Color.argb(225, 196, 32, 160) : Color.argb(45, 255, 255, 255)));
             button.setOnClickListener(v -> {
                 if (item == 0) showTopMenu();
                 else if (item == 1) onLibraryRequested();
@@ -4199,12 +4200,4 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         root.addView(rail, Math.max(0, root.getChildCount() - 1), lp);
     }
 
-    private Drawable neonRailButton(boolean focused) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(18 * density);
-        bg.setColor(focused ? Color.argb(225, 196, 32, 160) : Color.argb(45, 255, 255, 255));
-        bg.setStroke(focused ? 2 : 1, focused ? Color.argb(245, 255, 160, 235)
-                : Color.argb(55, 255, 255, 255));
-        return bg;
-    }
 }
