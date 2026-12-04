@@ -510,6 +510,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         root = findViewById(R.id.root);
         root.setBackgroundColor(cfg.backgroundColor);
+        installNeonSidebar();
         // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
@@ -4140,4 +4141,63 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 return getString(R.string.card_state_new);
         }
     }
+
+    /**
+     * Experimental Neon Arena navigation rail. It is deliberately layered over Home rather than
+     * replacing the existing app grid, so the original launcher navigation and app ordering remain intact.
+     */
+    private void installNeonSidebar() {
+        if (root == null) return;
+        LinearLayout content = null;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child instanceof LinearLayout && child.getLayoutParams().width == -1
+                    && child.getLayoutParams().height == -1
+                    && ((LinearLayout) child).getOrientation() == LinearLayout.VERTICAL) {
+                content = (LinearLayout) child;
+                break;
+            }
+        }
+        if (content == null) return;
+        content.setPaddingRelative(Math.max(content.getPaddingStart(), Math.round(190 * density)),
+                content.getPaddingTop(), content.getPaddingEnd(), content.getPaddingBottom());
+        LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setGravity(Gravity.CENTER);
+        rail.setPadding(10, 14, 10, 14);
+        GradientDrawable panel = new GradientDrawable();
+        panel.setColor(Color.argb(190, 12, 7, 20));
+        panel.setCornerRadius(24 * density);
+        panel.setStroke(1, Color.argb(100, 255, 70, 210));
+        rail.setBackground(panel);
+        rail.setElevation(18 * density);
+        String[] labels = {"TOOLS", "APPS", "GAMES", "SETTINGS"};
+        String[] icons = {"⚒", "▦", "◈", "⚙"};
+        for (int i = 0; i < labels.length; i++) {
+            final int item = i;
+            TextView button = new TextView(this);
+            button.setText(icons[i] + "\n" + labels[i]);
+            button.setTextColor(Color.WHITE);
+            button.setTextSize(12);
+            button.setGravity(Gravity.CENTER);
+            button.setFocusable(true);
+            button.setMinHeight(Math.round(72 * density));
+            button.setBackgroundColor(Color.argb(45, 255, 255, 255));
+            button.setOnFocusChangeListener((v, focused) -> v.setBackgroundColor(
+                    focused ? Color.argb(225, 196, 32, 160) : Color.argb(45, 255, 255, 255)));
+            button.setOnClickListener(v -> {
+                if (item == 0) showTopMenu();
+                else if (item == 1) onLibraryRequested();
+                else if (item == 2 && adapter != null && adapter.appCount() > 0) focusTile(0);
+                else if (item == 3) startActivityForResult(
+                        new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+            });
+            rail.addView(button, new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(164 * density),
+                Math.round(430 * density), Gravity.START | Gravity.CENTER_VERTICAL);
+        lp.leftMargin = Math.round(18 * density);
+        root.addView(rail, Math.max(0, root.getChildCount() - 1), lp);
+    }
+
 }
